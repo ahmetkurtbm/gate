@@ -134,7 +134,7 @@
 .sidebar-user strong, .sidebar-user small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sidebar-user strong { font-size: 14px; }
 .sidebar-user small { color: var(--pine-text); font-size: 13px; }
-.content { width: 100%; max-width: 1080px; padding: 40px 32px 64px; }
+.content { width: 100%; padding: 40px 32px 64px; }
 .page-head { margin-bottom: 20px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .page-head h1 { font-size: 26px; }
 .page-head p { max-width: 65ch; margin-top: 6px; color: var(--text-muted); font-size: 15px; }
