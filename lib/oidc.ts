@@ -60,7 +60,8 @@ export async function revokeAccess(accessToken: string) {
 /** Girişten sonra yalnızca bu sitenin kendi sayfalarına dönülür. */
 export function safeNext(value: string | null) {
   if (!value?.startsWith("/")) return "/";
-  const url = new URL(value, GATE_URL);
+  const url = URL.parse(value, GATE_URL);
+  if (!url) return "/";
   const isOurs = url.origin === new URL(GATE_URL).origin;
   return isOurs && !url.pathname.startsWith("//") && !url.pathname.startsWith("/gate/") ? url.pathname + url.search : "/";
 }

@@ -47,6 +47,7 @@ Yoksa kendi `vercel.app` adreslerinden kapı atlanabilir. Yönetici sayfaları `
 
 ## Bilinmesi gerekenler
 
+- `OTEL_EXPORTER_OTLP_ENDPOINT` ve `OTEL_EXPORTER_OTLP_HEADERS` (auth ile aynı değerler) yazılırsa istek ölçümleri Grafana'ya gider, `monitor` oradan okur. İsteğe bağlıdır.
 - Oturum 8 saat sürer. Engellenen ya da rolü değişen kişi, sonraki isteğinde en geç 2-3 dakikada fark edilir.
 - auth'a ulaşılamazsa açık oturumlar 15 dakika daha çalışır, sonra kapanır. Yeni giriş yapılamaz.
 - `.rsc` ile biten adresler reddedilir (Next.js sayfa verisi); web bu adla dosya yayınlayamaz.

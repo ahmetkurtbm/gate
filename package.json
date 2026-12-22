@@ -10,6 +10,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/api-logs": "^0.221.0",
+    "@opentelemetry/instrumentation": "^0.221.0",
+    "@opentelemetry/resources": "^2.12.2",
+    "@opentelemetry/sdk-logs": "^0.221.0",
+    "@opentelemetry/sdk-metrics": "^2.12.2",
+    "@opentelemetry/sdk-trace-base": "^2.12.2",
+    "@vercel/otel": "^2.3.0",
     "jose": "^6.1.0",
     "lucide-react": "^1.22.0",
     "next": "^16.5.3",
@@ -29,5 +37,7 @@
     "typescript": "^5",
     "vitest": "^4.1.12"
   },
-  "overrides": { "postcss": "8.5.35" }
+  "overrides": {
+    "postcss": "8.5.35"
+  }
 }
