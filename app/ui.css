@@ -1,0 +1,159 @@
+/*
+ * Ortak tasarım: auth, gate, api, web, monitor ve backup aynı dosyayı kullanır.
+ * Yeşil = ana işlem ve olumlu durum. Kırmızı = silme, engelleme ve hata.
+ * Durum hiçbir yerde yalnızca renkle anlatılmaz; yanında her zaman metin vardır.
+ */
+:root {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --fill: #eef4f0;
+  --surface: #ffffff;
+  --text: #16211b;
+  --text-muted: #55635b;
+  --line: #dbe2dd;
+  --line-strong: #87958c;
+
+  --green: #17713f;
+  --green-dark: #105a31;
+  --green-soft: #e6f3ea;
+  --red: #c3272b;
+  --red-dark: #9f1c20;
+  --red-soft: #fceceb;
+
+  /* Menünün zemini */
+  --pine: #0f3d26;
+  --pine-active: #1d5a3a;
+  --pine-line: #3b7355;
+  --pine-text: #cfe3d6;
+
+  --radius: 8px;
+  --control: 40px;
+}
+
+/*
+ * Arka plan resmi: app/background.webp. Üstündeki renk örtüsü okunurluğu sağlar;
+ * --veil yüzdesi arttıkça resim solar.
+ */
+.shell::before, .auth-page::before {
+  --veil: rgb(255 255 255 / 72%);
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--veil), var(--veil)), url("./background.webp") center / cover no-repeat;
+}
+.shell::before { left: 232px; }
+.auth-page::before { --veil: rgb(20 20 20 / 15%); }
+
+/* Buton */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--green); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--green-dark); }
+.btn-neutral { background: var(--surface); border-color: var(--line); color: var(--text); }
+.btn-neutral:hover:not(:disabled) { border-color: var(--line-strong); }
+.btn-danger { background: var(--surface); border-color: var(--red); color: var(--red); }
+.btn-danger:hover:not(:disabled) { background: var(--red); color: #fff; }
+.btn-text { min-height: 32px; padding: 0 4px; background: none; color: var(--green); }
+.btn-text:hover:not(:disabled) { color: var(--green-dark); text-decoration: underline; }
+.btn-full { width: 100%; }
+
+/* Form alanı */
+.field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.field small { color: var(--text-muted); font-size: 13px; font-weight: 400; }
+.input {
+  width: 100%;
+  min-height: var(--control);
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+}
+.input::placeholder { color: var(--text-muted); }
+.input:disabled { border-color: var(--line); background: var(--fill); color: var(--text-muted); }
+.form { display: grid; gap: 16px; }
+
+/* Bölüm kutusu */
+.card { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.card-danger { border-color: var(--red); }
+.card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; margin-bottom: 20px; }
+.card-head:last-child { margin-bottom: 0; }
+.card-head h2 { font-size: 17px; }
+.card-head p { margin-top: 4px; color: var(--text-muted); font-size: 14px; }
+
+/* Satır listesi */
+.rows { margin: 0; padding: 0; list-style: none; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.row:first-child { padding-top: 0; border-top: 0; }
+.row:last-child { padding-bottom: 0; }
+.row-main { flex: 1 1 220px; min-width: 0; }
+.row-main strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.row-main small { display: block; margin-top: 2px; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
+
+/* Durum etiketi, bildirim, boş durum */
+.badge { display: inline-flex; padding: 2px 8px; border-radius: 6px; background: var(--fill); color: var(--text-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge-green { background: var(--green-soft); color: var(--green-dark); }
+.badge-red { background: var(--red-soft); color: var(--red-dark); }
+.notice { padding: 12px 14px; border-radius: var(--radius); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.notice-green { background: var(--green-soft); color: var(--green-dark); }
+.notice-red { background: var(--red-soft); color: var(--red-dark); }
+.empty { padding: 24px 0; text-align: center; color: var(--text-muted); font-size: 14px; }
+.empty strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 15px; }
+
+/* Panel iskeleti: solda menü, sağda içerik */
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100dvh; }
+.sidebar { position: sticky; top: 0; display: flex; flex-direction: column; gap: 24px; height: 100dvh; padding: 24px 16px; background: var(--pine); color: #fff; }
+.sidebar :focus-visible { outline-color: #fff; }
+.sidebar .btn { border-color: var(--pine-line); background: none; color: #fff; }
+.sidebar .btn:hover:not(:disabled) { background: var(--pine-active); }
+.nav { display: grid; gap: 4px; }
+.nav a { display: flex; align-items: center; gap: 10px; min-height: var(--control); padding: 0 12px; border-radius: var(--radius); color: var(--pine-text); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.nav a:hover { color: #fff; }
+.nav a[aria-current="page"] { background: var(--pine-active); color: #fff; }
+.sidebar-user { display: grid; gap: 12px; margin-top: auto; padding: 16px 0 0; border-top: 1px solid var(--pine-line); }
+.sidebar-user strong, .sidebar-user small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-user strong { font-size: 14px; }
+.sidebar-user small { color: var(--pine-text); font-size: 13px; }
+.content { width: 100%; max-width: 1080px; padding: 40px 32px 64px; }
+.page-head { margin-bottom: 20px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.page-head h1 { font-size: 26px; }
+.page-head p { max-width: 65ch; margin-top: 6px; color: var(--text-muted); font-size: 15px; }
+.stack { display: grid; gap: 20px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Marka */
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .sidebar { position: static; flex-flow: row wrap; align-items: center; gap: 12px; height: auto; padding: 12px 16px; }
+  .sidebar-user { margin: 0 0 0 auto; padding: 0; border: 0; }
+  .sidebar-user > div { display: none; }
+  .nav { order: 3; display: flex; flex-flow: row wrap; flex-basis: 100%; gap: 0; }
+  .nav a { padding: 0 9px; }
+  .nav svg { display: none; }
+  .shell::before { left: 0; }
+  .content { padding: 16px 16px 48px; }
+  .page-head { padding: 16px; }
+  .card { padding: 20px 16px; }
+}
