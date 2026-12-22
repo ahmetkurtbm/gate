@@ -27,7 +27,7 @@ export const targets: Record<Target, string | undefined> = {
 function secret(name: "SESSION_SECRET" | "SIGNING_SECRET") {
   // Demo gerçek anahtarı hiç kullanmaz; yoksa önizlemede alınan çerez canlıda da geçerdi.
   if (isDemoMode()) return `${name}-yalnizca-demo-icin-kullanilan-anahtar`;
-  const value = process.env[name];
+  const value = process.env[name]?.trim();
   if (value && value.length >= 32) return value;
   throw new Error(`${name} en az 32 karakter olmalı.`);
 }
@@ -54,8 +54,8 @@ export function missingSettings() {
     AUTH_URL: authConfig.url,
     AUTH_CLIENT_ID: authConfig.clientId,
     AUTH_CLIENT_SECRET: authConfig.clientSecret,
-    SESSION_SECRET: (process.env.SESSION_SECRET?.length ?? 0) >= 32,
-    SIGNING_SECRET: (process.env.SIGNING_SECRET?.length ?? 0) >= 32,
+    SESSION_SECRET: (process.env.SESSION_SECRET?.trim().length ?? 0) >= 32,
+    SIGNING_SECRET: (process.env.SIGNING_SECRET?.trim().length ?? 0) >= 32,
   };
   return Object.entries(settings).filter(([, value]) => !value).map(([name]) => name);
 }
