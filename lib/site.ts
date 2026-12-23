@@ -2,7 +2,7 @@ import "server-only";
 import { AUTH_URL, authConfig, isDemoMode } from "@/lib/config";
 
 /** auth > Siteler sayfasında bu site için seçilenler. */
-export type SiteInfo = { name: string; color: string | null; logo: string | null; open: boolean; publicPaths: string[] };
+export type SiteInfo = { name: string; color: string | null; logo: string | null; background: string | null; open: boolean; publicPaths: string[] };
 
 const REMEMBER_MS = 30_000;
 let known: { site: SiteInfo | null; until: number } | undefined;
@@ -38,5 +38,7 @@ export function parseSite(data: Record<string, unknown>): SiteInfo {
     publicPaths: data.publicPaths.filter((path): path is string => typeof path === "string"),
     color: typeof data.color === "string" && /^#[0-9a-f]{6}$/i.test(data.color) ? data.color : null,
     logo: typeof data.logo === "string" && data.logo.startsWith("/api/sites/") ? AUTH_URL + data.logo : null,
+    // Adres CSS içine yazılır; beklenen biçimin dışındaki hiçbir şey kabul edilmez.
+    background: typeof data.background === "string" && /^\/api\/sites\/[\w-]+\/background\?v=\w+$/.test(data.background) ? AUTH_URL + data.background : null,
   };
 }

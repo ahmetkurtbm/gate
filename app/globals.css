@@ -13,6 +13,9 @@ time, .tabular { font-variant-numeric: tabular-nums; }
 
 /* Tek kutulu ekranlar */
 .auth-page { position: relative; isolation: isolate; display: grid; place-items: center; min-height: 100dvh; padding: 32px 16px; background: #2b2b2b; }
+/* Müşteri sitesinin sayfası: kendi resmi, yoksa açık rengi. */
+.auth-site { background: var(--green-soft); }
+.auth-site::before { background: var(--site-image, none) center / cover no-repeat; }
 .auth-card { display: grid; gap: 24px; width: 100%; max-width: 420px; padding: 32px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .auth-card h1 { font-size: 24px; }
 .auth-card header p { margin-top: 6px; color: var(--text-muted); font-size: 15px; }

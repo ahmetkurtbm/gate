@@ -216,7 +216,7 @@ describe("eksik ayar", () => {
 });
 
 describe("site ayarları", () => {
-  const info = { name: "Ayşe Diyet", color: "#7a1f5c", logo: null, open: true, publicPaths: [] as string[] };
+  const info = { name: "Ayşe Diyet", color: "#7a1f5c", logo: null, background: null, open: true, publicPaths: [] as string[] };
 
   it("yalnızca seçilen sayfaları girişsiz açar", async () => {
     site.current = { ...info, publicPaths: ["/", "/blog"] };
@@ -272,14 +272,19 @@ describe("site bilgisinin auth'tan alınması", () => {
     const { getSite } = await vi.importActual<typeof import("@/lib/site")>("@/lib/site");
     return { getSite, fetchMock };
   }
-  const reply = { name: "Ayşe Diyet", color: "#7a1f5c", logo: "/api/sites/1/logo?v=1", open: true, publicPaths: ["/"] };
+  const reply = { name: "Ayşe Diyet", color: "#7a1f5c", logo: "/api/sites/1/logo?v=1", background: "/api/sites/1/background?v=ab12", open: true, publicPaths: ["/"] };
 
   it("aynı anda ve art arda gelen isteklerde bir kez sorar", async () => {
     const { getSite, fetchMock } = await fresh(async () => Response.json(reply));
     const answers = await Promise.all(Array.from({ length: 10 }, () => getSite()));
-    expect(await getSite()).toEqual({ ...reply, logo: "https://auth.test/api/sites/1/logo?v=1" });
+    expect(await getSite()).toEqual({ ...reply, logo: "https://auth.test/api/sites/1/logo?v=1", background: "https://auth.test/api/sites/1/background?v=ab12" });
     expect(answers[9]).toEqual(answers[0]);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("https://auth.test/api/site-info?client_id=test-client", expect.anything());
+  });
+
+  it("beklenmeyen arka plan adresini sayfaya yazmaz", async () => {
+    const { getSite } = await fresh(async () => Response.json({ ...reply, background: '/api/sites/1/background?v=1") , url("https://kotu.test' }));
+    expect((await getSite())?.background).toBeNull();
   });
 
   it("auth'a ulaşılamazsa son bilineni kullanır, hiç bilinmiyorsa eski kurallar geçer", async () => {
