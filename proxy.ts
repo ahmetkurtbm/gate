@@ -3,8 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { GATE_URL, isDemoMode, missingSettings, targets } from "@/lib/config";
 import { IDENTITY_HEADER, REQUEST_ID_HEADER, signIdentity } from "@/lib/identity-token";
 import { secondsToWait } from "@/lib/rate-limit";
-import { covers, findRule, isAllowed, normalizePath } from "@/lib/rules";
+import { accessFor, covers, findRule, isAllowed, normalizePath } from "@/lib/rules";
 import { cookieOptions } from "@/lib/sealed";
+import { getSite, type SiteInfo } from "@/lib/site";
 import { SESSION_COOKIE, readSession, refreshSession, sealSession, type Session } from "@/lib/session";
 
 const REQUESTS_PER_MINUTE = 300;
@@ -14,7 +15,7 @@ const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
 /** Gate'in kendi dosyaları (next.config.ts, assetPrefix) kurallara girmez. */
 export const config = { matcher: "/((?!gate-static/).*)" };
 
-/** Her istek buradan geçer. Sıra: adres → hız sınırı → kaynak → oturum → yetki → iletme. */
+/** Her istek buradan geçer. Sıra: adres → hız sınırı → kaynak → site açık mı → oturum → yetki → iletme. */
 export async function proxy(request: NextRequest) {
   const requestId = randomUUID();
   const path = normalizePath(request.nextUrl.pathname);
@@ -42,10 +43,13 @@ export async function proxy(request: NextRequest) {
     return refuse(visit, 403, "Bu istek başka bir siteden geldi.");
   }
 
+  const site = isOwnPage ? null : await getSite();
+  if (site && !site.open) return closed(visit);
+
   const saved = await readSession(request.cookies.get(SESSION_COOKIE)?.value);
   const session = saved && await refreshSession(saved);
 
-  const response = isOwnPage ? ownPage(visit, path, session) : await siteRequest(visit, path, session);
+  const response = isOwnPage ? ownPage(visit, path, session) : await siteRequest(visit, path, session, site);
   response.headers.set(REQUEST_ID_HEADER, requestId);
   if (saved && !session) response.cookies.delete({ name: SESSION_COOKIE, ...cookieOptions(0) });
   else if (session && session !== saved) response.cookies.set(SESSION_COOKIE, await sealSession(session), cookieOptions(session.exp));
@@ -61,10 +65,12 @@ function ownPage(visit: Visit, path: string, session: Session | null) {
   return session.user.role === "admin" ? NextResponse.next() : denied(visit);
 }
 
-async function siteRequest(visit: Visit, path: string, session: Session | null) {
+async function siteRequest(visit: Visit, path: string, session: Session | null, site: SiteInfo | null) {
   const { request, requestId, isApi } = visit;
   const rule = findRule(path);
-  if (!isAllowed(rule.access, session?.user.role)) {
+  // Açık sayfalar yalnızca okunur: Next.js o adrese gönderilen formla korumalı bir işlemi de çalıştırabilir.
+  const publicPaths = SAFE_METHODS.includes(request.method) ? site?.publicPaths ?? [] : [];
+  if (!isAllowed(accessFor(rule, request.nextUrl, path, publicPaths), session?.user.role)) {
     if (session) return denied(visit);
     return isApi || !isPageVisit(request) ? refuse(visit, 401, "Önce giriş yapmalısın.") : askLogin(visit);
   }
@@ -122,6 +128,14 @@ function denied(visit: Visit) {
   if (visit.isApi) return refuse(visit, 403, "Bu işlem için yetkin yok.");
   log(visit, 403);
   return NextResponse.rewrite(new URL("/gate/denied", visit.request.url), { status: 403 });
+}
+
+/** Site auth > Siteler sayfasından kapatılmış. */
+function closed(visit: Visit) {
+  if (visit.isApi || !isPageVisit(visit.request)) return refuse(visit, 503, "Site şu an kapalı.");
+  log(visit, 503);
+  const headers = { [REQUEST_ID_HEADER]: visit.requestId, "cache-control": "no-store", "retry-after": "3600" };
+  return NextResponse.rewrite(new URL("/gate/closed", visit.request.url), { status: 503, headers });
 }
 
 function refuse(visit: Visit, status: number, message: string) {

@@ -17,6 +17,7 @@ Her site kendi gate'ini kullanır, auth ortaktır.
 |---|---|
 | `proxy.ts` | Her isteğin geçtiği yer: adres → hız sınırı → kaynak → oturum → yetki → iletme |
 | `lib/rules.ts` | Hangi adrese kim girebilir, istek hangi projeye gider |
+| `lib/site.ts` | Sitenin auth'taki ayarları: ad, logo, renk, açık mı, girişsiz sayfalar |
 | `lib/session.ts` | Oturum ve auth'a "hâlâ geçerli mi?" sorusu |
 | `lib/oidc.ts` | auth ile giriş (OpenID Connect, PKCE) |
 | `lib/identity-token.ts` | web ve api'ye giden imzalı kimlik |
@@ -48,6 +49,8 @@ Yoksa kendi `vercel.app` adreslerinden kapı atlanabilir. Yönetici sayfaları `
 ## Bilinmesi gerekenler
 
 - `OTEL_EXPORTER_OTLP_ENDPOINT` ve `OTEL_EXPORTER_OTLP_HEADERS` (auth ile aynı değerler) yazılırsa istek ölçümleri Grafana'ya gider, `monitor` oradan okur. İsteğe bağlıdır.
+- Uygulama auth'taki Siteler sayfasında bir siteye bağlıysa ad, logo, renk, kapatma ve girişsiz sayfalar oradan gelir (30 saniye bellekte tutulur). Bağlı değilse her sayfa giriş ister.
+- Girişsiz sayfalar yalnızca okunur. `/admin`, `/api` ve `/gate` hiçbir ayarla açılmaz.
 - Oturum 8 saat sürer. Engellenen ya da rolü değişen kişi, sonraki isteğinde en geç 2-3 dakikada fark edilir.
 - auth'a ulaşılamazsa açık oturumlar 15 dakika daha çalışır, sonra kapanır. Yeni giriş yapılamaz.
 - `.rsc` ile biten adresler reddedilir (Next.js sayfa verisi); web bu adla dosya yayınlayamaz.

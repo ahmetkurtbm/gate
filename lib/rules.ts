@@ -43,6 +43,27 @@ export function findRule(path: string): Rule {
   return RULES.filter((rule) => covers(rule.path, path)).sort((a, b) => b.path.length - a.path.length)[0];
 }
 
+/**
+ * Kuralın üstüne auth > Siteler sayfasındaki "girişsiz açılan sayfalar" eklenir. Yalnızca genel
+ * "/" kuralına düşen adresler açılabilir; /admin ve /api kuralları buradan gevşetilemez.
+ * "/" yalnızca ana sayfadır, "/*" bütün site, "/blog" ise altındakilerle birlikte /blog.
+ */
+export function accessFor(rule: Rule, url: URL, path: string, publicPaths: string[]): Access {
+  if (rule.path !== "/") return rule.access;
+  const isOpen = (page: string) => publicPaths.some((open) => open === "/*" || (open === "/" ? page === "/" : covers(open, page)));
+  if (path === "/_next/image") return publicPaths.length > 0 && isOpenImage(url, isOpen) ? "public" : rule.access;
+  return isOpen(path) ? "public" : rule.access;
+}
+
+/** Next.js'in küçülttüğü resim: kaynağı tasarım dosyası, başka bir site ya da açık bir sayfanın altındaysa girişsiz görünür. */
+function isOpenImage(url: URL, isOpen: (page: string) => boolean) {
+  const sources = url.searchParams.getAll("url");
+  if (sources.length !== 1) return false;
+  if (sources[0].startsWith("https://")) return URL.parse(sources[0])?.origin !== url.origin;
+  const source = sources[0].startsWith("/") ? normalizePath(sources[0].split(/[?#]/)[0]) : null;
+  return source !== null && (covers("/_next/static", source) || (findRule(source).path === "/" && isOpen(source)));
+}
+
 export function isAllowed(access: Access, role: string | undefined) {
   if (access === "public") return true;
   if (access === "user") return role !== undefined;

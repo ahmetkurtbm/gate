@@ -1,7 +1,17 @@
 import { APP_NAME } from "@/lib/app-name";
 
-/** Yeşil kapı ve kırmızı kol; sekme ikonu (app/gate/icon.svg) ile aynı çizim. */
-export function Brand() {
+/** Site verilmezse yeşil kapı ve kırmızı kol; sekme ikonu (app/gate/icon.svg) ile aynı çizim. */
+export function Brand({ site }: { site?: { name: string; logo: string | null } }) {
+  if (site) {
+    return (
+      <span className="brand">
+        {/* Logo auth'tan gelir; next/image gerekmez. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {site.logo && <img className="brand-logo" src={site.logo} alt="" />}
+        {site.name}
+      </span>
+    );
+  }
   return (
     <span className="brand">
       <svg aria-hidden="true" viewBox="0 0 32 32" width="28" height="28">

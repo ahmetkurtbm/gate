@@ -16,6 +16,8 @@ export const authConfig = {
   clientSecret: process.env.AUTH_CLIENT_SECRET?.trim(),
 };
 
+export const AUTH_URL = authConfig.url;
+
 /** better-auth'un OpenID Connect adresi. */
 export const AUTH_ISSUER = `${authConfig.url}/api/auth`;
 

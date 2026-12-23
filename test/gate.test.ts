@@ -29,7 +29,11 @@ const destination = (response: Response) => response.headers.get("x-middleware-r
 const forwarded = (response: Response, name: string) => response.headers.get(`x-middleware-request-${name}`);
 const ago = (seconds: number) => Math.floor(Date.now() / 1000) - seconds;
 
-beforeEach(() => { vi.spyOn(console, "warn").mockImplementation(() => {}); });
+// Site bilgisi bütün testlerde sahtedir; kendi testleri aşağıda gerçeğini çalıştırır.
+const site = vi.hoisted(() => ({ current: null as null | import("@/lib/site").SiteInfo }));
+vi.mock("@/lib/site", async (original) => ({ ...(await original<typeof import("@/lib/site")>()), getSite: async () => site.current }));
+
+beforeEach(() => { site.current = null; vi.spyOn(console, "warn").mockImplementation(() => {}); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetModules(); });
 
 describe("adres kuralları", () => {
@@ -208,5 +212,91 @@ describe("eksik ayar", () => {
     const response = await demoProxy(new NextRequest(`${GATE}/api/public/x`));
     expect(response.status).toBe(503);
     expect(destination(response)).toBeNull();
+  });
+});
+
+describe("site ayarları", () => {
+  const info = { name: "Ayşe Diyet", color: "#7a1f5c", logo: null, open: true, publicPaths: [] as string[] };
+
+  it("yalnızca seçilen sayfaları girişsiz açar", async () => {
+    site.current = { ...info, publicPaths: ["/", "/blog"] };
+    for (const path of ["/", "/blog", "/BLOG/yazi"]) expect(destination(await visit(path)), path).toContain("https://web.test/");
+    for (const path of ["/randevu", "/blogcu", "/admin"]) expect((await visit(path)).status, path).toBe(303);
+    expect((await visit("/api/orders")).status).toBe(401);
+  });
+
+  it("bütün site açılsa da yönetim ve api kapalı kalır", async () => {
+    // auth bozuk ya da kötü niyetli bir liste yollasa bile.
+    site.current = { ...info, publicPaths: ["/*", "/admin", "/api"] };
+    expect(destination(await visit("/randevu"))).toBe("https://web.test/randevu");
+    for (const path of ["/admin", "/%61dmin/x"]) expect((await visit(path)).status, path).toBe(303);
+    for (const path of ["/api/orders", "/api/admin/x"]) expect((await visit(path)).status, path).toBe(401);
+  });
+
+  it("açık sayfanın resimleri görünür, korumalı resimler görünmez", async () => {
+    site.current = { ...info, publicPaths: ["/", "/resimler"] };
+    const image = async (url: string) => (await visit(`/_next/image?${url}&w=640&q=75`, { headers: { "sec-fetch-mode": "no-cors" } })).status;
+    for (const url of ["url=%2F_next%2Fstatic%2Fmedia%2Fa.png", "url=%2Fresimler%2Fa.png", "url=https%3A%2F%2Fcdn.test%2Fa.png"]) expect(await image(url), url).toBe(200);
+    for (const url of ["url=%2Fuyeler%2Fa.png", "url=%2Fadmin%2Fa.png", "url=%2Fapi%2Fdosya", "url=%2Fresimler%2F..%2Fuyeler%2Fa.png", "url=https%3A%2F%2Fgate.test%2Fuyeler%2Fa.png", "url=%2Fresimler%2Fa.png&url=%2Fuyeler%2Fa.png", "x=1"]) expect(await image(url), url).toBe(401);
+    site.current = { ...info, publicPaths: [] };
+    expect(await image("url=%2F_next%2Fstatic%2Fmedia%2Fa.png")).toBe(401);
+  });
+
+  it("açık sayfaya girişsiz form gönderilemez", async () => {
+    site.current = { ...info, publicPaths: ["/*"] };
+    expect(destination(await visit("/", { method: "POST", headers: { origin: GATE } }))).toBeNull();
+  });
+
+  it("açık sayfada giriş yapmış kişi tanınır, yapmamış kişi boş gider", async () => {
+    site.current = { ...info, publicPaths: ["/"] };
+    expect(decodeJwt(forwarded(await visit("/", { session: {} }), "x-gate-identity")!).sub).toBe("u1");
+    expect(decodeJwt(forwarded(await visit("/"), "x-gate-identity")!).sub).toBeUndefined();
+  });
+
+  it("kapalı siteye yönetici dahil kimse giremez, sağlık ucu çalışır", async () => {
+    site.current = { ...info, open: false, publicPaths: ["/*"] };
+    const page = await visit("/", { session: { role: "admin" } });
+    expect([page.status, destination(page)]).toEqual([503, `${GATE}/gate/closed`]);
+    const api = await visit("/api/orders", { session: {} });
+    expect([api.status, destination(api)]).toEqual([503, null]);
+    expect((await visit("/gate/health")).status).toBe(200);
+  });
+});
+
+describe("site bilgisinin auth'tan alınması", () => {
+  async function fresh(reply: () => Promise<Response>) {
+    vi.resetModules();
+    const fetchMock = vi.fn(reply);
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { getSite } = await vi.importActual<typeof import("@/lib/site")>("@/lib/site");
+    return { getSite, fetchMock };
+  }
+  const reply = { name: "Ayşe Diyet", color: "#7a1f5c", logo: "/api/sites/1/logo?v=1", open: true, publicPaths: ["/"] };
+
+  it("aynı anda ve art arda gelen isteklerde bir kez sorar", async () => {
+    const { getSite, fetchMock } = await fresh(async () => Response.json(reply));
+    const answers = await Promise.all(Array.from({ length: 10 }, () => getSite()));
+    expect(await getSite()).toEqual({ ...reply, logo: "https://auth.test/api/sites/1/logo?v=1" });
+    expect(answers[9]).toEqual(answers[0]);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith("https://auth.test/api/site-info?client_id=test-client", expect.anything());
+  });
+
+  it("auth'a ulaşılamazsa son bilineni kullanır, hiç bilinmiyorsa eski kurallar geçer", async () => {
+    let up = false;
+    const { getSite } = await fresh(async () => { if (!up) throw new Error("ağ yok"); return Response.json({ ...reply, open: false }); });
+    expect(await getSite()).toBeNull();
+    vi.useFakeTimers();
+    try {
+      up = true; vi.setSystemTime(Date.now() + 31_000);
+      expect((await getSite())?.open).toBe(false);
+      up = false; vi.setSystemTime(Date.now() + 31_000);
+      expect((await getSite())?.open).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("siteye eklenmemiş uygulamada ve bozuk yanıtta eski kurallar geçer", async () => {
+    expect(await (await fresh(async () => new Response("{}", { status: 404 }))).getSite()).toBeNull();
+    expect(await (await fresh(async () => Response.json({ open: "evet" }))).getSite()).toBeNull();
   });
 });

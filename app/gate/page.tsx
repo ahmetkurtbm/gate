@@ -5,6 +5,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { Badge, Card, PageHead } from "@/components/ui";
 import { authConfig, isDemoMode, targets } from "@/lib/config";
 import { currentUser } from "@/lib/current-user";
+import { getSite } from "@/lib/site";
 import { RULES, type Access } from "@/lib/rules";
 
 export const metadata = { title: "Kapı" };
@@ -15,6 +16,7 @@ export default async function GatePage() {
   const user = await currentUser();
   if (user?.role !== "admin") redirect("/gate/denied");
 
+  const site = await getSite();
   const connections = [
     { name: "auth", purpose: "Giriş yapan kişiyi tanır", url: authConfig.url },
     { name: "web", purpose: "Ziyaretçinin gördüğü site", url: targets.web },
@@ -45,6 +47,9 @@ export default async function GatePage() {
                 </li>
               ))}
             </ul>
+          </Card>
+          <Card title="Girişsiz açılan sayfalar" description="auth'taki Siteler sayfasından değiştirilir.">
+            <p><code>{site?.publicPaths.join("  ") || "Yok, her sayfa giriş ister."}</code></p>
           </Card>
           <Card title="Kurallar" description="Adrese en uzun eşleşen kural uygulanır. Değiştirmek için lib/rules.ts dosyasını düzenle.">
             <ul className="rows">

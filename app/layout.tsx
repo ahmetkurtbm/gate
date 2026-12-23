@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { connection } from "next/server";
 import { APP_NAME } from "@/lib/app-name";
+import { getSite } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,13 +15,12 @@ const geistMono = Geist_Mono({
   subsets: ["latin", "latin-ext"],
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: APP_NAME,
-    template: `%s · ${APP_NAME}`,
-  },
-  description: "Sitenin giriş kapısı.",
-};
+/** Sekmede ziyaretçinin girdiği sitenin adı yazar. */
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const name = (await getSite())?.name ?? APP_NAME;
+  return { title: { default: name, template: `%s · ${name}` } };
+}
 
 export default function RootLayout({
   children,
